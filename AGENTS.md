@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Multi-tenant isolation: every business table has `taller_id` defaulting to `public.mi_taller_id()`, and RLS policies compare against it. Why: strict per-workshop data separation.
+- Roles (dueno, mecanico) live in `public.user_roles` checked via `has_role(user, taller, role)`; never on perfiles_usuarios. Why: prevents privilege escalation.
+- Workshop creation goes through the `crear_taller` RPC (creates taller + perfil + dueño role atomically); tables have no INSERT grant for talleres/perfiles. Why: users cannot attach themselves to other workshops.
+- Logos live in the private `logos` bucket under `<user_id>/`; `talleres.logo_url` stores the path and the UI uses signed URLs. Why: workspace blocks public buckets.
+- Signed-in app lives under `src/routes/_authenticated/panel/*`; `/configurar` is the onboarding step when the user has no taller. Why: single gate for auth + onboarding.
+- UI copy is Spanish (Argentina, voseo).

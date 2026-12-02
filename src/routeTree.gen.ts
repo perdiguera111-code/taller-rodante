@@ -10,33 +10,168 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedConfigurarRouteImport } from './routes/_authenticated/configurar'
+import { Route as AuthenticatedPanelRouteImport } from './routes/_authenticated/panel'
+import { Route as AuthenticatedPanelIndexRouteImport } from './routes/_authenticated/panel/index'
+import { Route as AuthenticatedPanelCajaRouteImport } from './routes/_authenticated/panel/caja'
+import { Route as AuthenticatedPanelClientesRouteImport } from './routes/_authenticated/panel/clientes'
+import { Route as AuthenticatedPanelConfiguracionRouteImport } from './routes/_authenticated/panel/configuracion'
+import { Route as AuthenticatedPanelOrdenesRouteImport } from './routes/_authenticated/panel/ordenes'
+import { Route as AuthenticatedPanelStockRouteImport } from './routes/_authenticated/panel/stock'
+import { Route as AuthenticatedPanelTurnosRouteImport } from './routes/_authenticated/panel/turnos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedConfigurarRoute = AuthenticatedConfigurarRouteImport.update({
+  id: '/configurar',
+  path: '/configurar',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPanelRoute = AuthenticatedPanelRouteImport.update({
+  id: '/panel',
+  path: '/panel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPanelIndexRoute = AuthenticatedPanelIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelCajaRoute = AuthenticatedPanelCajaRouteImport.update({
+  id: '/caja',
+  path: '/caja',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelClientesRoute =
+  AuthenticatedPanelClientesRouteImport.update({
+    id: '/clientes',
+    path: '/clientes',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
+const AuthenticatedPanelConfiguracionRoute =
+  AuthenticatedPanelConfiguracionRouteImport.update({
+    id: '/configuracion',
+    path: '/configuracion',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
+const AuthenticatedPanelOrdenesRoute =
+  AuthenticatedPanelOrdenesRouteImport.update({
+    id: '/ordenes',
+    path: '/ordenes',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
+const AuthenticatedPanelStockRoute = AuthenticatedPanelStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelTurnosRoute =
+  AuthenticatedPanelTurnosRouteImport.update({
+    id: '/turnos',
+    path: '/turnos',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/configurar': typeof AuthenticatedConfigurarRoute
+  '/panel': typeof AuthenticatedPanelRouteWithChildren
+  '/panel/caja': typeof AuthenticatedPanelCajaRoute
+  '/panel/clientes': typeof AuthenticatedPanelClientesRoute
+  '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
+  '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
+  '/panel/stock': typeof AuthenticatedPanelStockRoute
+  '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
+  '/panel/': typeof AuthenticatedPanelIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/configurar': typeof AuthenticatedConfigurarRoute
+  '/panel/caja': typeof AuthenticatedPanelCajaRoute
+  '/panel/clientes': typeof AuthenticatedPanelClientesRoute
+  '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
+  '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
+  '/panel/stock': typeof AuthenticatedPanelStockRoute
+  '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
+  '/panel': typeof AuthenticatedPanelIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/configurar': typeof AuthenticatedConfigurarRoute
+  '/_authenticated/panel': typeof AuthenticatedPanelRouteWithChildren
+  '/_authenticated/panel/caja': typeof AuthenticatedPanelCajaRoute
+  '/_authenticated/panel/clientes': typeof AuthenticatedPanelClientesRoute
+  '/_authenticated/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
+  '/_authenticated/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
+  '/_authenticated/panel/stock': typeof AuthenticatedPanelStockRoute
+  '/_authenticated/panel/turnos': typeof AuthenticatedPanelTurnosRoute
+  '/_authenticated/panel/': typeof AuthenticatedPanelIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/configurar'
+    | '/panel'
+    | '/panel/caja'
+    | '/panel/clientes'
+    | '/panel/configuracion'
+    | '/panel/ordenes'
+    | '/panel/stock'
+    | '/panel/turnos'
+    | '/panel/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/configurar'
+    | '/panel/caja'
+    | '/panel/clientes'
+    | '/panel/configuracion'
+    | '/panel/ordenes'
+    | '/panel/stock'
+    | '/panel/turnos'
+    | '/panel'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/configurar'
+    | '/_authenticated/panel'
+    | '/_authenticated/panel/caja'
+    | '/_authenticated/panel/clientes'
+    | '/_authenticated/panel/configuracion'
+    | '/_authenticated/panel/ordenes'
+    | '/_authenticated/panel/stock'
+    | '/_authenticated/panel/turnos'
+    | '/_authenticated/panel/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +183,126 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/configurar': {
+      id: '/_authenticated/configurar'
+      path: '/configurar'
+      fullPath: '/configurar'
+      preLoaderRoute: typeof AuthenticatedConfigurarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/panel': {
+      id: '/_authenticated/panel'
+      path: '/panel'
+      fullPath: '/panel'
+      preLoaderRoute: typeof AuthenticatedPanelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/panel/': {
+      id: '/_authenticated/panel/'
+      path: '/'
+      fullPath: '/panel/'
+      preLoaderRoute: typeof AuthenticatedPanelIndexRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/caja': {
+      id: '/_authenticated/panel/caja'
+      path: '/caja'
+      fullPath: '/panel/caja'
+      preLoaderRoute: typeof AuthenticatedPanelCajaRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/clientes': {
+      id: '/_authenticated/panel/clientes'
+      path: '/clientes'
+      fullPath: '/panel/clientes'
+      preLoaderRoute: typeof AuthenticatedPanelClientesRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/configuracion': {
+      id: '/_authenticated/panel/configuracion'
+      path: '/configuracion'
+      fullPath: '/panel/configuracion'
+      preLoaderRoute: typeof AuthenticatedPanelConfiguracionRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/ordenes': {
+      id: '/_authenticated/panel/ordenes'
+      path: '/ordenes'
+      fullPath: '/panel/ordenes'
+      preLoaderRoute: typeof AuthenticatedPanelOrdenesRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/stock': {
+      id: '/_authenticated/panel/stock'
+      path: '/stock'
+      fullPath: '/panel/stock'
+      preLoaderRoute: typeof AuthenticatedPanelStockRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/turnos': {
+      id: '/_authenticated/panel/turnos'
+      path: '/turnos'
+      fullPath: '/panel/turnos'
+      preLoaderRoute: typeof AuthenticatedPanelTurnosRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
   }
 }
 
+interface AuthenticatedPanelRouteChildren {
+  AuthenticatedPanelCajaRoute: typeof AuthenticatedPanelCajaRoute
+  AuthenticatedPanelClientesRoute: typeof AuthenticatedPanelClientesRoute
+  AuthenticatedPanelConfiguracionRoute: typeof AuthenticatedPanelConfiguracionRoute
+  AuthenticatedPanelOrdenesRoute: typeof AuthenticatedPanelOrdenesRoute
+  AuthenticatedPanelStockRoute: typeof AuthenticatedPanelStockRoute
+  AuthenticatedPanelTurnosRoute: typeof AuthenticatedPanelTurnosRoute
+  AuthenticatedPanelIndexRoute: typeof AuthenticatedPanelIndexRoute
+}
+
+const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
+  AuthenticatedPanelCajaRoute: AuthenticatedPanelCajaRoute,
+  AuthenticatedPanelClientesRoute: AuthenticatedPanelClientesRoute,
+  AuthenticatedPanelConfiguracionRoute: AuthenticatedPanelConfiguracionRoute,
+  AuthenticatedPanelOrdenesRoute: AuthenticatedPanelOrdenesRoute,
+  AuthenticatedPanelStockRoute: AuthenticatedPanelStockRoute,
+  AuthenticatedPanelTurnosRoute: AuthenticatedPanelTurnosRoute,
+  AuthenticatedPanelIndexRoute: AuthenticatedPanelIndexRoute,
+}
+
+const AuthenticatedPanelRouteWithChildren =
+  AuthenticatedPanelRoute._addFileChildren(AuthenticatedPanelRouteChildren)
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedConfigurarRoute: typeof AuthenticatedConfigurarRoute
+  AuthenticatedPanelRoute: typeof AuthenticatedPanelRouteWithChildren
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedConfigurarRoute: AuthenticatedConfigurarRoute,
+  AuthenticatedPanelRoute: AuthenticatedPanelRouteWithChildren,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
