@@ -449,6 +449,7 @@ export type Database = {
           patente: string
           qr_token: string
           taller_id: string
+          vin: string | null
         }
         ComputedFields: never
         Insert: {
@@ -463,6 +464,7 @@ export type Database = {
           patente: string
           qr_token?: string
           taller_id?: string
+          vin?: string | null
         }
         Update: {
           anio?: number | null
@@ -476,6 +478,7 @@ export type Database = {
           patente?: string
           qr_token?: string
           taller_id?: string
+          vin?: string | null
         }
         Relationships: [
           {
@@ -516,6 +519,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      historial_publico: { Args: { _token: string }; Returns: Json }
       mi_taller_id: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
