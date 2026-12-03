@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Printer, Plus, Car, User, Wallet, Wrench } from "lucide-react";
+import { ArrowLeft, Printer, Plus, Car, User, Wallet, Wrench, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,8 @@ function DetalleOrden() {
   const [descripcion, setDescripcion] = useState(orden.descripcion ?? "");
   const [nuevoTrabajo, setNuevoTrabajo] = useState("");
   const [nuevoPrecio, setNuevoPrecio] = useState("");
+  const [nuevaCantidad, setNuevaCantidad] = useState("1");
+  const [nuevoTipo, setNuevoTipo] = useState<"mano_obra" | "repuesto">("mano_obra");
   const [pago, setPago] = useState("");
   const [medio, setMedio] = useState("efectivo");
   const [editar, setEditar] = useState(false);
@@ -71,15 +73,31 @@ function DetalleOrden() {
     mutationFn: async () => {
       const precio = Number(nuevoPrecio);
       if (!nuevoTrabajo.trim()) throw new Error("Escribí la descripción del trabajo.");
+      const cantidad = Number(nuevaCantidad);
       if (!Number.isFinite(precio) || precio < 0) throw new Error("Ingresá un precio válido.");
-      const { error: itemError } = await supabase.from("orden_items").insert({ orden_id: id, tipo: "mano_obra", descripcion: nuevoTrabajo.trim(), cantidad: 1, precio_unitario: precio });
+      if (!Number.isFinite(cantidad) || cantidad <= 0) throw new Error("Ingresá una cantidad mayor a cero.");
+      const { error: itemError } = await supabase.from("orden_items").insert({ orden_id: id, tipo: nuevoTipo, descripcion: nuevoTrabajo.trim(), cantidad, precio_unitario: precio });
       if (itemError) throw itemError;
-      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total: subtotal + precio }).eq("id", id);
+      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total: subtotal + cantidad * precio }).eq("id", id);
       if (totalError) throw new Error("El trabajo se agregó, pero no se pudo actualizar el total: " + totalError.message);
     },
-    onSuccess: () => { toast.success("Trabajo agregado"); setNuevoTrabajo(""); setNuevoPrecio(""); refrescar(); },
+    onSuccess: () => { toast.success("Renglón agregado"); setNuevoTrabajo(""); setNuevoPrecio(""); setNuevaCantidad("1"); refrescar(); },
     onError: e => toast.error(e instanceof Error ? e.message : "No se pudo agregar"),
   });
+  const eliminarItem = useMutation({
+    mutationFn: async (itemId: string) => {
+      const item = orden.items.find((i) => i.id === itemId);
+      if (!item) throw new Error("No encontramos ese renglón.");
+      const nuevoTotal = Math.max(0, Number(orden.total) - Number(item.cantidad) * Number(item.precio_unitario));
+      const { error: borrarError } = await supabase.from("orden_items").delete().eq("id", itemId);
+      if (borrarError) throw borrarError;
+      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total: nuevoTotal }).eq("id", id);
+      if (totalError) throw new Error("El renglón se eliminó, pero no se pudo actualizar el total: " + totalError.message);
+    },
+    onSuccess: () => { toast.success("Renglón eliminado"); refrescar(); },
+    onError: e => toast.error(e instanceof Error ? e.message : "No se pudo eliminar el renglón"),
+  });
+
   const registrarPago = useMutation({
     mutationFn: async () => {
       const valor = Number(pago);
@@ -124,7 +142,7 @@ function DetalleOrden() {
         <div className="space-y-1"><Label>Diagnóstico / observaciones</Label><Textarea rows={4} value={descripcion} onChange={e=>setDescripcion(e.target.value)}/></div>
         <Button type="submit" disabled={guardarCambios.isPending}>{guardarCambios.isPending?"Guardando…":"Guardar cambios"}</Button>
       </form>}
-      <div className="mt-4 border-t pt-4"><h3 className="font-medium">Agregar mano de obra</h3><form className="mt-2 grid gap-2 sm:grid-cols-[1fr_150px_auto]" onSubmit={e=>{e.preventDefault();agregarItem.mutate();}}><Input value={nuevoTrabajo} onChange={e=>setNuevoTrabajo(e.target.value)} placeholder="Descripción del trabajo"/><Input type="number" min="0" step="0.01" value={nuevoPrecio} onChange={e=>setNuevoPrecio(e.target.value)} placeholder="Precio $"/><Button type="submit" disabled={agregarItem.isPending}><Plus className="size-4"/> Agregar</Button></form></div>
+      <div className="mt-4 border-t pt-4"><h3 className="font-medium">Agregar trabajo o repuesto</h3><form className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_130px_90px_130px_auto]" onSubmit={e=>{e.preventDefault();agregarItem.mutate();}}><Input value={nuevoTrabajo} onChange={e=>setNuevoTrabajo(e.target.value)} placeholder="Descripción del trabajo o repuesto" required/><select aria-label="Tipo de renglón" className="h-10 rounded-md border bg-background px-2 text-sm" value={nuevoTipo} onChange={e=>setNuevoTipo(e.target.value as "mano_obra" | "repuesto")}><option value="mano_obra">Mano de obra</option><option value="repuesto">Repuesto</option></select><Input aria-label="Cantidad" type="number" min="0.01" step="0.01" value={nuevaCantidad} onChange={e=>setNuevaCantidad(e.target.value)} placeholder="Cant."/><Input aria-label="Precio unitario" type="number" min="0" step="0.01" value={nuevoPrecio} onChange={e=>setNuevoPrecio(e.target.value)} placeholder="Precio $"/><Button type="submit" disabled={agregarItem.isPending}><Plus className="size-4"/> Agregar</Button></form></div>
       {saldo > 0 && <div className="mt-4 border-t pt-4"><h3 className="font-medium">Registrar pago</h3><form className="mt-2 grid gap-2 sm:grid-cols-[1fr_160px_auto]" onSubmit={e=>{e.preventDefault();registrarPago.mutate();}}><Input type="number" min="0.01" max={saldo} step="0.01" value={pago} onChange={e=>setPago(e.target.value)} placeholder={`Saldo: ${ars(saldo)}`}/><select className="h-10 rounded-md border bg-background px-3 text-sm" value={medio} onChange={e=>setMedio(e.target.value)}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="debito">Débito</option><option value="credito">Crédito</option><option value="mercado_pago">Mercado Pago</option><option value="otro">Otro</option></select><Button type="submit" disabled={registrarPago.isPending}>Registrar pago</Button></form></div>}
     </section>
   </div>;
