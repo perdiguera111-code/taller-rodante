@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedConfigurarRouteImport } from './routes/_authenticated/configurar'
 import { Route as AuthenticatedPanelRouteImport } from './routes/_authenticated/panel'
+import { Route as HistorialTokenRouteImport } from './routes/historial.$token'
 import { Route as AuthenticatedPanelIndexRouteImport } from './routes/_authenticated/panel/index'
 import { Route as AuthenticatedPanelCajaRouteImport } from './routes/_authenticated/panel/caja'
 import { Route as AuthenticatedPanelClientesRouteImport } from './routes/_authenticated/panel/clientes'
@@ -21,6 +22,7 @@ import { Route as AuthenticatedPanelConfiguracionRouteImport } from './routes/_a
 import { Route as AuthenticatedPanelOrdenesRouteImport } from './routes/_authenticated/panel/ordenes'
 import { Route as AuthenticatedPanelStockRouteImport } from './routes/_authenticated/panel/stock'
 import { Route as AuthenticatedPanelTurnosRouteImport } from './routes/_authenticated/panel/turnos'
+import { Route as AuthenticatedPanelVehiculosIdRouteImport } from './routes/_authenticated/panel/vehiculos.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,6 +47,11 @@ const AuthenticatedPanelRoute = AuthenticatedPanelRouteImport.update({
   id: '/panel',
   path: '/panel',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const HistorialTokenRoute = HistorialTokenRouteImport.update({
+  id: '/historial/$token',
+  path: '/historial/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedPanelIndexRoute = AuthenticatedPanelIndexRouteImport.update({
   id: '/',
@@ -85,12 +92,19 @@ const AuthenticatedPanelTurnosRoute =
     path: '/turnos',
     getParentRoute: () => AuthenticatedPanelRoute,
   } as any)
+const AuthenticatedPanelVehiculosIdRoute =
+  AuthenticatedPanelVehiculosIdRouteImport.update({
+    id: '/vehiculos/$id',
+    path: '/vehiculos/$id',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/configurar': typeof AuthenticatedConfigurarRoute
   '/panel': typeof AuthenticatedPanelRouteWithChildren
+  '/historial/$token': typeof HistorialTokenRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
@@ -98,11 +112,13 @@ export interface FileRoutesByFullPath {
   '/panel/stock': typeof AuthenticatedPanelStockRoute
   '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
   '/panel/': typeof AuthenticatedPanelIndexRoute
+  '/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/configurar': typeof AuthenticatedConfigurarRoute
+  '/historial/$token': typeof HistorialTokenRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
@@ -110,6 +126,7 @@ export interface FileRoutesByTo {
   '/panel/stock': typeof AuthenticatedPanelStockRoute
   '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
   '/panel': typeof AuthenticatedPanelIndexRoute
+  '/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -118,6 +135,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/configurar': typeof AuthenticatedConfigurarRoute
   '/_authenticated/panel': typeof AuthenticatedPanelRouteWithChildren
+  '/historial/$token': typeof HistorialTokenRoute
   '/_authenticated/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/_authenticated/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/_authenticated/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
@@ -125,6 +143,7 @@ export interface FileRoutesById {
   '/_authenticated/panel/stock': typeof AuthenticatedPanelStockRoute
   '/_authenticated/panel/turnos': typeof AuthenticatedPanelTurnosRoute
   '/_authenticated/panel/': typeof AuthenticatedPanelIndexRoute
+  '/_authenticated/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -133,6 +152,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/configurar'
     | '/panel'
+    | '/historial/$token'
     | '/panel/caja'
     | '/panel/clientes'
     | '/panel/configuracion'
@@ -140,11 +160,13 @@ export interface FileRouteTypes {
     | '/panel/stock'
     | '/panel/turnos'
     | '/panel/'
+    | '/panel/vehiculos/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/configurar'
+    | '/historial/$token'
     | '/panel/caja'
     | '/panel/clientes'
     | '/panel/configuracion'
@@ -152,6 +174,7 @@ export interface FileRouteTypes {
     | '/panel/stock'
     | '/panel/turnos'
     | '/panel'
+    | '/panel/vehiculos/$id'
   id:
     | '__root__'
     | '/'
@@ -159,6 +182,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/configurar'
     | '/_authenticated/panel'
+    | '/historial/$token'
     | '/_authenticated/panel/caja'
     | '/_authenticated/panel/clientes'
     | '/_authenticated/panel/configuracion'
@@ -166,12 +190,14 @@ export interface FileRouteTypes {
     | '/_authenticated/panel/stock'
     | '/_authenticated/panel/turnos'
     | '/_authenticated/panel/'
+    | '/_authenticated/panel/vehiculos/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  HistorialTokenRoute: typeof HistorialTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -210,6 +236,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/panel'
       preLoaderRoute: typeof AuthenticatedPanelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/historial/$token': {
+      id: '/historial/$token'
+      path: '/historial/$token'
+      fullPath: '/historial/$token'
+      preLoaderRoute: typeof HistorialTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/panel/': {
       id: '/_authenticated/panel/'
@@ -260,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPanelTurnosRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
+    '/_authenticated/panel/vehiculos/$id': {
+      id: '/_authenticated/panel/vehiculos/$id'
+      path: '/vehiculos/$id'
+      fullPath: '/panel/vehiculos/$id'
+      preLoaderRoute: typeof AuthenticatedPanelVehiculosIdRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
   }
 }
 
@@ -271,6 +311,7 @@ interface AuthenticatedPanelRouteChildren {
   AuthenticatedPanelStockRoute: typeof AuthenticatedPanelStockRoute
   AuthenticatedPanelTurnosRoute: typeof AuthenticatedPanelTurnosRoute
   AuthenticatedPanelIndexRoute: typeof AuthenticatedPanelIndexRoute
+  AuthenticatedPanelVehiculosIdRoute: typeof AuthenticatedPanelVehiculosIdRoute
 }
 
 const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
@@ -281,6 +322,7 @@ const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
   AuthenticatedPanelStockRoute: AuthenticatedPanelStockRoute,
   AuthenticatedPanelTurnosRoute: AuthenticatedPanelTurnosRoute,
   AuthenticatedPanelIndexRoute: AuthenticatedPanelIndexRoute,
+  AuthenticatedPanelVehiculosIdRoute: AuthenticatedPanelVehiculosIdRoute,
 }
 
 const AuthenticatedPanelRouteWithChildren =
@@ -303,6 +345,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  HistorialTokenRoute: HistorialTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

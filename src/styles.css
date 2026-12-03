@@ -121,3 +121,10 @@
     color: var(--color-foreground);
   }
 }
+
+@media print {
+  body * { visibility: hidden; }
+  .oblea, .oblea * { visibility: visible; }
+  .oblea { position: fixed; left: 0; top: 0; }
+  .no-print { display: none !important; }
+}
