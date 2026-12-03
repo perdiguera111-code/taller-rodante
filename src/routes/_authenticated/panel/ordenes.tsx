@@ -53,7 +53,7 @@ const exportarOrdenes = (ordenes: Awaited<ReturnType<typeof ordenesQuery.queryFn
     ["Número", "Fecha de ingreso", "Entrega estimada", "Cliente", "Patente", "Vehículo", "Estado", "Total", "Abonado", "Saldo"],
     ...ordenes.map((o) => [o.numero, fechaCorta(o.fecha_ingreso), fechaCorta(o.fecha_entrega), o.cliente?.nombre ?? "", o.vehiculo?.patente ?? "", [o.vehiculo?.marca, o.vehiculo?.modelo].filter(Boolean).join(" "), o.estado, Number(o.total).toFixed(2), Number(o.abonado).toFixed(2), Math.max(0, Number(o.total) - Number(o.abonado)).toFixed(2)]),
   ];
-  const csv = "\\uFEFF" + filas.map((f) => f.map(escapar).join(";")).join("\\r\\n");
+  const csv = "\uFEFF" + filas.map((f) => f.map(escapar).join(";")).join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
   const a = document.createElement("a");
   a.href = url;
