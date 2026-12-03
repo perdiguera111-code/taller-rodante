@@ -34,7 +34,7 @@ const exportarStock = (productos: Producto[]) => {
     ["Código", "Producto", "Cantidad", "Stock mínimo", "Costo unitario", "Precio de venta", "Valor a costo"],
     ...productos.map((p) => [p.codigo ?? "", p.nombre, p.cantidad, p.stock_minimo, Number(p.precio_costo).toFixed(2), Number(p.precio_venta).toFixed(2), (Number(p.cantidad) * Number(p.precio_costo)).toFixed(2)]),
   ];
-  const csv = "\\uFEFF" + filas.map((f) => f.map(escapar).join(";")).join("\\r\\n");
+  const csv = "\uFEFF" + filas.map((f) => f.map(escapar).join(";")).join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
   const a = document.createElement("a");
   a.href = url;
