@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Wallet, Plus, Search, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Wallet, Plus, Search, ArrowDownLeft, ArrowUpRight, Download } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,20 @@ const movimientosQuery = {
   },
 };
 const pesos = (n: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 }).format(n || 0);
+const csvCell = (value: string | number | null) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+const exportarMovimientos = (movimientos: Awaited<ReturnType<typeof movimientosQuery.queryFn>>) => {
+  const filas = [
+    ["Fecha", "Tipo", "Concepto", "Medio de pago", "Importe", "Orden vinculada"],
+    ...movimientos.map((m) => [new Date(m.fecha).toLocaleDateString("es-AR"), m.tipo, m.concepto, m.medio_pago ?? "", Number(m.monto).toFixed(2), m.orden_id ?? ""]),
+  ];
+  const contenido = "\\uFEFF" + filas.map((fila) => fila.map(csvCell).join(";")).join("\\r\\n");
+  const url = URL.createObjectURL(new Blob([contenido], { type: "text/csv;charset=utf-8;" }));
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = `caja-movimientos-${new Date().toLocaleDateString("en-CA")}.csv`;
+  enlace.click();
+  URL.revokeObjectURL(url);
+};
 
 function CajaPage() {
   const { data } = useSuspenseQuery(movimientosQuery);
@@ -71,7 +85,7 @@ function CajaPage() {
       <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Saldo acumulado</p><p className="mt-1 text-lg font-bold">{pesos(ingresos-egresos)}</p></div>
       <div className="col-span-2 rounded-xl border bg-card p-4 lg:col-span-1"><p className="text-xs text-muted-foreground">Balance de hoy</p><p className="mt-1 text-lg font-bold">{pesos(ingresosHoy-egresosHoy)}</p><p className="text-xs text-muted-foreground">+{pesos(ingresosHoy)} / -{pesos(egresosHoy)}</p></div>
     </div>
-    <div className="flex flex-col gap-2 sm:flex-row"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} className="h-12 pl-10" placeholder="Buscar concepto…" /></div><select value={filtro} onChange={(e) => setFiltro(e.target.value)} className="h-12 rounded-md border bg-background px-3 text-sm"><option value="todos">Todos</option><option value="ingreso">Ingresos</option><option value="egreso">Egresos</option></select></div>
+    <div className="flex flex-col gap-2 sm:flex-row"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} className="h-12 pl-10" placeholder="Buscar concepto…" /></div><select value={filtro} onChange={(e) => setFiltro(e.target.value)} className="h-12 rounded-md border bg-background px-3 text-sm"><option value="todos">Todos</option><option value="ingreso">Ingresos</option><option value="egreso">Egresos</option></select><Button type="button" variant="outline" className="h-12" onClick={() => exportarMovimientos(lista)} disabled={!lista.length}><Download className="size-4"/> Exportar CSV</Button></div>
     <div className="overflow-hidden rounded-xl border bg-card">
       <div className="border-b p-4"><h2 className="font-semibold">Movimientos</h2><p className="text-xs text-muted-foreground">{lista.length} registros</p></div>
       {lista.length === 0 ? <div className="p-10 text-center text-sm text-muted-foreground">Todavía no hay movimientos para mostrar.</div> : <div className="divide-y">{lista.map((m) => <div key={m.id} className="flex items-center justify-between gap-3 p-4"><div className="flex min-w-0 items-center gap-3"><div className={m.tipo === "ingreso" ? "grid size-10 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600" : "grid size-10 shrink-0 place-items-center rounded-full bg-destructive/10 text-destructive"}>{m.tipo === "ingreso" ? <ArrowDownLeft className="size-5" /> : <ArrowUpRight className="size-5" />}</div><div className="min-w-0"><p className="truncate font-medium">{m.concepto}</p><p className="text-xs capitalize text-muted-foreground">{new Date(m.fecha).toLocaleDateString("es-AR")} · {(m.medio_pago ?? "Sin medio").replace("_"," ")}</p></div></div><p className={m.tipo === "ingreso" ? "shrink-0 font-semibold text-emerald-600" : "shrink-0 font-semibold text-destructive"}>{m.tipo === "ingreso" ? "+" : "−"}{pesos(Number(m.monto))}</p></div>)}</div>}
