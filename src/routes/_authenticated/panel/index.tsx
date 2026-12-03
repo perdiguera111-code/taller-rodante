@@ -14,7 +14,7 @@ const resumenQuery = {queryKey:["panel-resumen"],queryFn:async()=>{
   supabase.from("clientes").select("id"),
  ]);
  for(const x of [o,v,s,t,c])if(x.error)throw x.error;
- const movimientos=await supabase.from("movimientos_caja").select("tipo,monto");
+ const movimientos=await supabase.from("movimientos_caja").select("tipo,monto,orden_id");
  if(movimientos.error)throw movimientos.error;
  const ingresos=movimientos.data.filter(x=>x.tipo==="ingreso").reduce((a,x)=>a+Number(x.monto),0);
  const egresos=movimientos.data.filter(x=>x.tipo==="egreso").reduce((a,x)=>a+Number(x.monto),0);
