@@ -18,7 +18,8 @@ const resumenQuery = {queryKey:["panel-resumen"],queryFn:async()=>{
  if(movimientos.error)throw movimientos.error;
  const ingresos=movimientos.data.filter(x=>x.tipo==="ingreso").reduce((a,x)=>a+Number(x.monto),0);
  const egresos=movimientos.data.filter(x=>x.tipo==="egreso").reduce((a,x)=>a+Number(x.monto),0);
- return {ordenes:o.data,vehiculos:v.data.length,stock:s.data,turnos:t.data,clientes:c.data.length,ingresos,egresos};
+ const deuda= o.data.reduce((s,orden)=>s+Math.max(0,Number(orden.total)-(movimientos.data.filter(m=>m.orden_id===orden.id&&m.tipo==="ingreso").reduce((a,m)=>a+Number(m.monto),0))),0);
+ return {ordenes:o.data,vehiculos:v.data.length,stock:s.data,turnos:t.data,clientes:c.data.length,ingresos,egresos,deuda};
 }};
 export const Route = createFileRoute("/_authenticated/panel/")({
  head:()=>({meta:[{title:"Inicio · R&M Motors"}]}),
@@ -33,7 +34,7 @@ function Inicio(){
  const turnosHoy=data.turnos.filter(t=>t.fecha_hora.slice(0,10)===hoy&&t.estado!=="cancelado").length;
  const bajo=data.stock.filter(p=>Number(p.cantidad)<=Number(p.stock_minimo)).length;
  const saldo=data.ingresos-data.egresos;
- const kpis=[{label:"Órdenes activas",value:String(activas),icon:ClipboardList},{label:"Vehículos registrados",value:String(data.vehiculos),icon:CarFront},{label:"Clientes",value:String(data.clientes),icon:Users},{label:"Turnos de hoy",value:String(turnosHoy),icon:CalendarClock},{label:"Alertas de stock",value:String(bajo),icon:Package},{label:"Balance de caja",value:ars(saldo),icon:Wallet}];
+ const kpis=[{label:"Órdenes activas",value:String(activas),icon:ClipboardList},{label:"Vehículos registrados",value:String(data.vehiculos),icon:CarFront},{label:"Clientes",value:String(data.clientes),icon:Users},{label:"Turnos de hoy",value:String(turnosHoy),icon:CalendarClock},{label:"Alertas de stock",value:String(bajo),icon:Package},{label:"Balance de caja",value:ars(saldo),icon:Wallet},{label:"Saldos por cobrar",value:ars(data.deuda),icon:ClipboardList}];
  return <div className="space-y-6">
   <div><p className="text-sm text-muted-foreground">Panel de control</p><h1 className="font-display text-2xl font-bold sm:text-3xl">Bienvenido a {taller?.nombre}</h1><p className="mt-1 text-sm text-muted-foreground">Resumen general de la actividad del taller.</p></div>
   <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{kpis.map(k=><div key={k.label} className="rounded-xl border bg-card p-4"><div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{k.label}</p><k.icon className="size-4 text-muted-foreground"/></div><p className="mt-2 text-xl font-bold tabular-nums">{k.value}</p></div>)}</div>
