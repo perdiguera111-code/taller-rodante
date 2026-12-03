@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ClipboardList, Plus, Search, Printer, Car, User, CalendarDays, Wrench, CircleDollarSign, X } from "lucide-react";
@@ -84,7 +84,7 @@ function OrdenesPage() {
           <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-mono text-xs text-muted-foreground">ORDEN #{String(o.numero).padStart(5, "0")}</p><h2 className="mt-1 font-semibold">{o.vehiculo?.patente ?? "Vehículo sin asignar"}</h2><p className="text-sm text-muted-foreground">{[o.vehiculo?.marca, o.vehiculo?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold capitalize text-accent-foreground">{o.estado}</span></div>
           <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2"><p className="flex items-center gap-2 text-muted-foreground"><User className="size-4" />{o.cliente?.nombre ?? "Sin cliente"}</p><p className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="size-4" />Ingreso: {fechaCorta(o.fecha_ingreso)}</p></div>
           {o.descripcion && <p className="mt-3 line-clamp-2 text-sm">{o.descripcion}</p>}
-          <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t pt-3"><div><p className="text-xs text-muted-foreground">Total · Abonado</p><p className="font-semibold">{money(Number(o.total))} <span className="text-xs font-normal text-muted-foreground">· {money(o.abonado)}</span></p><p className={saldo > 0 ? "text-xs font-semibold text-destructive" : "text-xs font-semibold text-emerald-600"}>{saldo > 0 ? `Debe ${money(saldo)}` : "Sin saldo pendiente"}</p></div><Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="size-4" /> Imprimir listado</Button></div>
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t pt-3"><div><p className="text-xs text-muted-foreground">Total · Abonado</p><p className="font-semibold">{money(Number(o.total))} <span className="text-xs font-normal text-muted-foreground">· {money(o.abonado)}</span></p><p className={saldo > 0 ? "text-xs font-semibold text-destructive" : "text-xs font-semibold text-emerald-600"}>{saldo > 0 ? `Debe ${money(saldo)}` : "Sin saldo pendiente"}</p></div><Button asChild variant="outline" size="sm"><Link to="/panel/ordenes/$id" params={{ id: o.id }}>Ver / gestionar orden</Link></Button></div>
         </article>;
       })}</div>}
       <NuevaOrden abierto={abierto} onClose={() => setAbierto(false)} vehiculos={vehiculos} />
