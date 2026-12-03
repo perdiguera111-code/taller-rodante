@@ -33,7 +33,7 @@ const exportarMovimientos = (movimientos: Awaited<ReturnType<typeof movimientosQ
     ["Fecha", "Tipo", "Concepto", "Medio de pago", "Importe", "Orden vinculada"],
     ...movimientos.map((m) => [new Date(m.fecha).toLocaleDateString("es-AR"), m.tipo, m.concepto, m.medio_pago ?? "", Number(m.monto).toFixed(2), m.orden_id ?? ""]),
   ];
-  const contenido = "\\uFEFF" + filas.map((fila) => fila.map(csvCell).join(";")).join("\\r\\n");
+  const contenido = "\uFEFF" + filas.map((fila) => fila.map(csvCell).join(";")).join("\r\n");
   const url = URL.createObjectURL(new Blob([contenido], { type: "text/csv;charset=utf-8;" }));
   const enlace = document.createElement("a");
   enlace.href = url;
