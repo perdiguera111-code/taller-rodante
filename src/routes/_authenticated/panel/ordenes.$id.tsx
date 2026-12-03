@@ -89,6 +89,7 @@ function DetalleOrden() {
       const item = orden.items.find((i) => i.id === itemId);
       if (!item) throw new Error("No encontramos ese renglón.");
       const nuevoTotal = Math.max(0, Number(orden.total) - Number(item.cantidad) * Number(item.precio_unitario));
+      if (nuevoTotal < abonado) throw new Error("No se puede quitar este renglón porque el total quedaría por debajo de lo que el cliente ya abonó.");
       const { error: borrarError } = await supabase.from("orden_items").delete().eq("id", itemId);
       if (borrarError) throw borrarError;
       const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total: nuevoTotal }).eq("id", id);
