@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ClipboardList, Plus, Search, Car, User, CalendarDays, Wrench, CircleDollarSign, X } from "lucide-react";
+import { ClipboardList, Plus, Search, Car, User, CalendarDays, Wrench, CircleDollarSign, X, Download } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { vehiculosQuery } from "@/lib/clientes";
@@ -47,6 +47,20 @@ type ItemForm = { tipo: "trabajo" | "repuesto"; descripcion: string; cantidad: s
 const itemNuevo = (tipo: ItemForm["tipo"] = "trabajo"): ItemForm => ({ tipo, descripcion: "", cantidad: "1", precio: "" });
 const money = (n: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 }).format(n || 0);
 const fechaCorta = (v: string | null) => v ? new Date(v).toLocaleDateString("es-AR") : "Sin fecha";
+const exportarOrdenes = (ordenes: Awaited<ReturnType<typeof ordenesQuery.queryFn>>) => {
+  const escapar = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const filas = [
+    ["Número", "Fecha de ingreso", "Entrega estimada", "Cliente", "Patente", "Vehículo", "Estado", "Total", "Abonado", "Saldo"],
+    ...ordenes.map((o) => [o.numero, fechaCorta(o.fecha_ingreso), fechaCorta(o.fecha_entrega), o.cliente?.nombre ?? "", o.vehiculo?.patente ?? "", [o.vehiculo?.marca, o.vehiculo?.modelo].filter(Boolean).join(" "), o.estado, Number(o.total).toFixed(2), Number(o.abonado).toFixed(2), Math.max(0, Number(o.total) - Number(o.abonado)).toFixed(2)]),
+  ];
+  const csv = "\\uFEFF" + filas.map((f) => f.map(escapar).join(";")).join("\\r\\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `ordenes-taller-${new Date().toLocaleDateString("en-CA")}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
 const estados = ["pendiente", "en reparación", "esperando repuestos", "listo para retirar", "entregado"];
 
 function OrdenesPage() {
@@ -77,6 +91,7 @@ function OrdenesPage() {
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por orden, patente o cliente…" className="h-12 pl-10" /></div>
         <select aria-label="Filtrar por estado" value={seleccion} onChange={(e) => setSeleccion(e.target.value)} className="h-12 rounded-md border bg-background px-3 text-sm"><option value="todas">Todos los estados</option>{estados.map((e) => <option key={e} value={e}>{e.charAt(0).toUpperCase() + e.slice(1)}</option>)}</select>
+        <Button type="button" variant="outline" className="h-12" onClick={() => exportarOrdenes(lista)} disabled={!lista.length}><Download className="size-4"/> Exportar CSV</Button>
       </div>
       {lista.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><ClipboardList className="mx-auto size-9 text-muted-foreground" /><p className="mt-3 font-medium">{ordenes.length ? "No hay órdenes que coincidan" : "Todavía no hay órdenes de trabajo"}</p><p className="mt-1 text-sm text-muted-foreground">Creá una orden para registrar el ingreso, los trabajos, repuestos y pagos del vehículo.</p>{!ordenes.length && <Button className="mt-4" onClick={() => setAbierto(true)}><Plus className="size-4" /> Crear primera orden</Button>}</div> : <div className="grid gap-3 lg:grid-cols-2">{lista.map((o) => {
         const saldo = Math.max(0, Number(o.total) - o.abonado);
