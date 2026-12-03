@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ClipboardList, Plus, Search, Printer, Car, User, CalendarDays, Wrench, CircleDollarSign, X } from "lucide-react";
+import { ClipboardList, Plus, Search, Car, User, CalendarDays, Wrench, CircleDollarSign, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { vehiculosQuery } from "@/lib/clientes";
