@@ -65,7 +65,21 @@ Supabase database/auth, GitHub source control, Lovable integration, online deplo
 ### 16. Public workshop page and customer access
 Public workshop profile/services, WhatsApp contact, appointment requests and service modes (at workshop, home visit, roadside assistance). Private requests must appear in the workshop's authenticated panel with status management.
 
-### 17. QR vehicle history and repair warranties
+### 17. QR vehicle history, live repair tracking and repair warranties
+Unique QR token per vehicle. The same permanent QR opens the public vehicle page with both the repair status of the current active work order and the vehicle's repair history/warranties. Do not generate a new QR for each work order; keep the existing token and URL working.
+- When a work order is opened for a vehicle, the QR public page must automatically show the current repair status prominently, without requiring the customer to contact the workshop.
+- Public status lifecycle: "Vehículo recibido", "En diagnóstico", "Esperando autorización", "Esperando repuestos", "En reparación", "En pruebas", "Listo para retirar" and "Entregado". The workshop updates the status from its private panel; the QR page reflects the latest saved status.
+- Show the date/time of the latest status update and, when the workshop has entered one, an estimated completion/ready date. Do not invent an ETA or promise a delivery time when none was provided.
+- Show the active work order's public progress first. Keep previous completed work orders in the vehicle history, with their dates and public repair descriptions. If there is no active work order, show the most recent completed/ delivered state and the repair history.
+- Status changes should be recorded as a timeline so the workshop can see who changed the status and when. The public view must not expose internal notes, staff-only comments, customer contact details, prices, payment status, diagnostic details or other private data.
+- Unique QR token per vehicle; the same QR opens the public vehicle history and warranty status for each eligible repair; update after order closure; identify workshop; no private panel login required for public view. QR token must not grant access to private customer or financial data.
+- Each repair/work item can have its own warranty start date, expiry date and optional duration configured by the workshop; do not assume one universal warranty period.
+- Public QR displays each repair's public description, completion date, warranty expiry date and live status: "Garantía vigente hasta [date]", "Garantía vencida el [date]" or "Sin garantía registrada".
+- Expiry is calculated per repair using the workshop's local calendar date; the expiry date itself remains covered through the end of that date, and changes to expired the following day.
+- Keep warranty data linked to the exact repair, not only to the vehicle or whole work order. Preserve prior warranties if a later repair is performed.
+- Warranty claims/contact flow can be added later; the public QR is an informational certificate and does not itself decide legal coverage or replace the workshop's written terms.
+- Only explicitly public repairs and fields may be returned. Ensure every public query verifies that related records belong to the same tenant, vehicle and work order.
+
 Unique QR token per vehicle; the same QR opens the public vehicle history and warranty status for each eligible repair; update after order closure; identify workshop; no private panel login required for public view. QR token must not grant access to private customer or financial data.
 - Each repair/work item can have its own warranty start date, expiry date and optional duration configured by the workshop; do not assume one universal warranty period.
 - Public QR displays each repair's public description, completion date, warranty expiry date and live status: "Garantía vigente hasta [date]", "Garantía vencida el [date]" or "Sin garantía registrada".
