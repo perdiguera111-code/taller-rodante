@@ -38,7 +38,7 @@ describe("reglas de órdenes de trabajo", () => {
 
   it("permite entregar cuando todos los trabajos están completados", () => {
     expect(() =>
-      validarEntregaOrden("completado", trabajos.map((t) => ({ ...t, estado: "completado" }))),
+      validarEntregaOrden("completado", trabajos.map((t) => ({ ...t, estado: "completado" as const }))),
     ).not.toThrow();
   });
 
