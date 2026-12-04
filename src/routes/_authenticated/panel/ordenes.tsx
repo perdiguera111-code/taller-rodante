@@ -21,7 +21,8 @@ export const Route = createFileRoute("/_authenticated/panel/ordenes")({
 type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; km: number | null; cliente_id: string | null };
 type Orden = { id: string; numero: number; estado: string; descripcion: string | null; fecha_ingreso: string; fecha_entrega: string | null; km_ingreso: number | null; total: number; vehiculo_id: string | null; cliente_id: string | null };
 const LABEL: Record<string, string> = { recibido:"Recibido", diagnostico:"Diagnóstico", reparacion:"En reparación", esperando_repuestos:"Esperando repuestos", completado:"Completado", entregado:"Entregado", cancelado:"Cancelado", pendiente:"Pendiente" };
-const ESTADOS: EstadoOrden[] = ["recibido","diagnostico","reparacion","esperando_repuestos","completado","entregado","cancelado"];\n// La transición a entregado queda oculta hasta que cada trabajo tenga estado persistido.
+const ESTADOS: EstadoOrden[] = ["recibido","diagnostico","reparacion","esperando_repuestos","completado","entregado","cancelado"];
+// La transición a entregado queda oculta hasta que cada trabajo tenga estado persistido.
 
 function OrdenesPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
@@ -102,7 +103,8 @@ function OrdenesPage() {
         <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><span className="shrink-0 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span></div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span className="flex items-center gap-1"><CalendarDays className="size-3.5" />Ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</span>{o.km_ingreso != null && <span className="flex items-center gap-1"><Gauge className="size-3.5" />{o.km_ingreso.toLocaleString("es-AR")} km</span>}</div>
         {o.descripcion && <p className="whitespace-pre-wrap text-sm">{o.descripcion}</p>}
-        {siguientes.length > 0 && <div className="flex flex-wrap gap-2 border-t pt-3">{siguientes.map((s) => <Button key={s} size="sm" variant={s === "cancelado" ? "destructive" : "outline"} disabled={cambiarEstado.isPending} onClick={() => cambiarEstado.mutate({ orden: o, estado: s })}><ArrowRight className="size-3.5" />{LABEL[s]}</Button>)}</div>}\n        {o.estado === "completado" && <p className="text-xs text-muted-foreground">La entrega se habilitará cuando cada reparación tenga su estado individual registrado.</p>}
+        {siguientes.length > 0 && <div className="flex flex-wrap gap-2 border-t pt-3">{siguientes.map((s) => <Button key={s} size="sm" variant={s === "cancelado" ? "destructive" : "outline"} disabled={cambiarEstado.isPending} onClick={() => cambiarEstado.mutate({ orden: o, estado: s })}><ArrowRight className="size-3.5" />{LABEL[s]}</Button>)}</div>}
+        {o.estado === "completado" && <p className="text-xs text-muted-foreground">La entrega se habilitará cuando cada reparación tenga su estado individual registrado.</p>}
       </article>;
     })}</div>}
     <Dialog open={crearAbierto} onOpenChange={setCrearAbierto}>
