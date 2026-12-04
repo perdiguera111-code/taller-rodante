@@ -1,11 +1,18 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, ClipboardList, ExternalLink, MessageCircle, Printer } from "lucide-react";
+import { ArrowLeft, ClipboardList, ExternalLink, MessageCircle, Printer, Pencil } from "lucide-react";
 import { vehiculoQuery } from "@/lib/clientes";
 import { miTallerQuery } from "@/lib/taller";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { normalizarPatente } from "@/lib/whatsapp";
 
 export const Route = createFileRoute("/_authenticated/panel/vehiculos/$id")({
   head: () => ({ meta: [{ title: "Ficha del vehículo · R&M Motors" }] }),
@@ -20,12 +27,40 @@ export const Route = createFileRoute("/_authenticated/panel/vehiculos/$id")({
   ),
 });
 
-const ESTADOS: Record<string, string> = { pendiente: "Pendiente", en_proceso: "En proceso", terminado: "Terminado", entregado: "Entregado" };
+const ESTADOS: Record<string, string> = {
+  pendiente: "Pendiente",
+  en_proceso: "En reparación",
+  esperando_repuestos: "Esperando repuestos",
+  listo_para_retirar: "Listo para retirar",
+  terminado: "Terminado",
+  entregado: "Entregado",
+  "en reparación": "En reparación",
+  "esperando repuestos": "Esperando repuestos",
+  "listo para retirar": "Listo para retirar",
+};
 
 function FichaVehiculo() {
   const { id } = Route.useParams();
   const { data: v } = useSuspenseQuery(vehiculoQuery(id));
   const { data: taller } = useSuspenseQuery(miTallerQuery);
+  const qc = useQueryClient();
+  const [editar, setEditar] = useState(false);
+  const [form, setForm] = useState({ patente: v?.patente ?? "", marca: v?.marca ?? "", modelo: v?.modelo ?? "", anio: v?.anio ? String(v.anio) : "", km: v?.km != null ? String(v.km) : "", color: v?.color ?? "", vin: v?.vin ?? "" });
+  const abrirEdicion = () => { setForm({ patente: v.patente, marca: v.marca ?? "", modelo: v.modelo ?? "", anio: v.anio ? String(v.anio) : "", km: v.km != null ? String(v.km) : "", color: v.color ?? "", vin: v.vin ?? "" }); setEditar(true); };
+  const guardarVehiculo = useMutation({
+    mutationFn: async () => {
+      const patente = normalizarPatente(form.patente);
+      if (!patente) throw new Error("Ingresá una patente válida.");
+      const anio = form.anio.trim() ? Number(form.anio) : null;
+      const km = form.km.trim() ? Number(form.km) : null;
+      if (anio !== null && (!Number.isInteger(anio) || anio < 1886 || anio > new Date().getFullYear() + 1)) throw new Error("Revisá el año del vehículo.");
+      if (km !== null && (!Number.isFinite(km) || km < 0)) throw new Error("El kilometraje no puede ser negativo.");
+      const { error } = await supabase.from("vehiculos").update({ patente, marca: form.marca.trim() || null, modelo: form.modelo.trim() || null, anio, km, color: form.color.trim() || null, vin: form.vin.trim().toUpperCase() || null }).eq("id", id);
+      if (error) throw new Error(error.code === "23505" ? "Ya existe un vehículo con esa patente." : error.message);
+    },
+    onSuccess: () => { toast.success("Vehículo actualizado"); setEditar(false); qc.invalidateQueries({ queryKey: ["vehiculo", id] }); qc.invalidateQueries({ queryKey: ["vehiculos"] }); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo actualizar el vehículo"),
+  });
   if (!v) return null;
   const url = `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${v.qr_token}`;
   const wa = linkWhatsApp(v.cliente?.telefono);
@@ -40,7 +75,7 @@ function FichaVehiculo() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5 no-print">
           <section className="rounded-xl border bg-card p-5">
-            <span className="inline-block rounded-md border-2 border-foreground px-3 py-1 font-mono text-2xl font-bold tracking-widest">{v.patente}</span>
+            <div className="flex flex-wrap items-center justify-between gap-3"><span className="inline-block rounded-md border-2 border-foreground px-3 py-1 font-mono text-2xl font-bold tracking-widest">{v.patente}</span><Button type="button" variant="outline" size="sm" onClick={abrirEdicion}><Pencil className="size-4"/> Editar vehículo</Button></div>
             <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
               {dato("Marca", v.marca)}{dato("Modelo", v.modelo)}{dato("Año", v.anio)}
               {dato("Kilometraje", v.km != null ? `${v.km.toLocaleString("es-AR")} km` : null)}{dato("Color", v.color)}{dato("Chasis / VIN", v.vin)}
@@ -91,6 +126,21 @@ function FichaVehiculo() {
           </div>
         </aside>
       </div>
+      <Dialog open={editar} onOpenChange={(open) => !open && setEditar(false)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader><DialogTitle>Editar vehículo</DialogTitle></DialogHeader>
+          <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); guardarVehiculo.mutate(); }}>
+            <div className="space-y-1.5"><Label htmlFor="veh-patente">Patente *</Label><Input id="veh-patente" value={form.patente} onChange={(event) => setForm({ ...form, patente: event.target.value })} required /></div>
+            <div className="space-y-1.5"><Label htmlFor="veh-marca">Marca</Label><Input id="veh-marca" value={form.marca} onChange={(event) => setForm({ ...form, marca: event.target.value })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="veh-modelo">Modelo</Label><Input id="veh-modelo" value={form.modelo} onChange={(event) => setForm({ ...form, modelo: event.target.value })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="veh-anio">Año</Label><Input id="veh-anio" type="number" min="1886" max={new Date().getFullYear() + 1} value={form.anio} onChange={(event) => setForm({ ...form, anio: event.target.value })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="veh-km">Kilometraje</Label><Input id="veh-km" type="number" min="0" value={form.km} onChange={(event) => setForm({ ...form, km: event.target.value })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="veh-color">Color</Label><Input id="veh-color" value={form.color} onChange={(event) => setForm({ ...form, color: event.target.value })} /></div>
+            <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="veh-vin">Chasis / VIN</Label><Input id="veh-vin" value={form.vin} onChange={(event) => setForm({ ...form, vin: event.target.value })} maxLength={40} /></div>
+            <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setEditar(false)}>Cancelar</Button><Button type="submit" disabled={guardarVehiculo.isPending}>{guardarVehiculo.isPending ? "Guardando…" : "Guardar cambios"}</Button></div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

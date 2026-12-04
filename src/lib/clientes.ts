@@ -6,7 +6,7 @@ export const vehiculosQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("vehiculos")
-      .select("id, patente, marca, modelo, anio, km, cliente:clientes(id, nombre, telefono)")
+      .select("id, patente, marca, modelo, anio, km, cliente:clientes(id, nombre, telefono, dni_cuit)")
       .order("created_at", { ascending: false });
     if (error) throw error;
     return data;
