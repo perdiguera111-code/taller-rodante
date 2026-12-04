@@ -55,7 +55,7 @@ function ClientesPage() {
       ...vehiculos.map((v) => [v.cliente?.nombre ?? "", v.cliente?.telefono ?? "", v.patente, v.marca ?? "", v.modelo ?? "", v.anio ?? "", v.km ?? "", v.cliente?.dni_cuit ?? ""]),
       ...sinAuto.map((cliente) => [cliente.nombre, cliente.telefono ?? "", "", "", "", "", "", cliente.dni_cuit ?? ""]),
     ];
-    const csv = "\\uFEFF" + filas.map((fila) => fila.map(escapar).join(";")).join("\\r\\n");
+    const csv = "\uFEFF" + filas.map((fila) => fila.map(escapar).join(";")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const enlace = document.createElement("a");
     enlace.href = url;
