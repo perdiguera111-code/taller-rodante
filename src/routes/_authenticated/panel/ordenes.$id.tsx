@@ -35,13 +35,16 @@ const ordenQuery = (id: string) => ({
   },
 });
 const ars = (n: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 }).format(n || 0);
-const normalizarEstado = (estado: string) => ({
-  "en reparación": "en_proceso",
-  "en proceso": "en_proceso",
-  "esperando repuestos": "esperando_repuestos",
-  "listo para retirar": "listo_para_retirar",
-  terminado: "listo_para_retirar",
-}[estado] ?? estado);
+const normalizarEstado = (estado: string) => {
+  const equivalencias: Record<string, string> = {
+    "en reparación": "en_proceso",
+    "en proceso": "en_proceso",
+    "esperando repuestos": "esperando_repuestos",
+    "listo para retirar": "listo_para_retirar",
+    terminado: "listo_para_retirar",
+  };
+  return equivalencias[estado] ?? estado;
+};
 const estados = [
   { value: "pendiente", label: "Pendiente" },
   { value: "en_proceso", label: "En reparación" },
