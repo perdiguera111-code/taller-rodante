@@ -1,0 +1,38 @@
+name: Verificación de la aplicación
+
+on:
+  push:
+    branches:
+      - main
+      - feature/sistema-completo
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, pruebas y build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Instalar dependencias
+        run: bun install --frozen-lockfile
+
+      - name: Revisar estilo y errores
+        run: bun run lint
+
+      - name: Ejecutar pruebas
+        run: bun run test
+
+      - name: Compilar aplicación
+        run: bun run build
