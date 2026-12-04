@@ -59,6 +59,8 @@ function DetalleOrden() {
   const qc = useQueryClient();
   const [estado, setEstado] = useState(orden.estado);
   const [descripcion, setDescripcion] = useState(orden.descripcion ?? "");
+  const [fechaEntrega, setFechaEntrega] = useState(orden.fecha_entrega?.slice(0, 10) ?? "");
+  const [kmIngreso, setKmIngreso] = useState(orden.km_ingreso != null ? String(orden.km_ingreso) : "");
   const [nuevoTrabajo, setNuevoTrabajo] = useState("");
   const [nuevoPrecio, setNuevoPrecio] = useState("");
   const [nuevaCantidad, setNuevaCantidad] = useState("1");
@@ -78,7 +80,14 @@ function DetalleOrden() {
   };
   const guardarCambios = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("ordenes_trabajo").update({ estado, descripcion: descripcion.trim() || null }).eq("id", id);
+      const km = kmIngreso.trim() ? Number(kmIngreso) : null;
+      if (km !== null && (!Number.isFinite(km) || km < 0)) throw new Error("El kilometraje debe ser un número válido y no negativo.");
+      const { error } = await supabase.from("ordenes_trabajo").update({
+        estado,
+        descripcion: descripcion.trim() || null,
+        fecha_entrega: fechaEntrega || null,
+        km_ingreso: km,
+      }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Orden actualizada"); setEditar(false); refrescar(); },
@@ -168,7 +177,8 @@ function DetalleOrden() {
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Seguimiento de la orden</h2><Button variant="outline" size="sm" onClick={()=>setEditar(v=>!v)}>{editar?"Cancelar":"Editar estado y notas"}</Button></div>
       {editar && <form className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault();guardarCambios.mutate();}}>
         <div className="space-y-1"><Label>Estado</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={estado} onChange={e=>setEstado(e.target.value)}>{estados.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}</select></div>
-        <div className="space-y-1"><Label>Diagnóstico / observaciones</Label><Textarea rows={4} value={descripcion} onChange={e=>setDescripcion(e.target.value)}/></div>
+        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Entrega estimada</Label><Input type="date" value={fechaEntrega} onChange={e=>setFechaEntrega(e.target.value)}/></div><div className="space-y-1"><Label>Kilometraje de ingreso</Label><Input type="number" min="0" value={kmIngreso} onChange={e=>setKmIngreso(e.target.value)}/></div></div>
+         <div className="space-y-1"><Label>Diagnóstico / observaciones</Label><Textarea rows={4} value={descripcion} onChange={e=>setDescripcion(e.target.value)}/></div>
         <Button type="submit" disabled={guardarCambios.isPending}>{guardarCambios.isPending?"Guardando…":"Guardar cambios"}</Button>
       </form>}
       <div className="mt-4 border-t pt-4"><h3 className="font-medium">Agregar trabajo o repuesto</h3><form className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_130px_90px_130px_auto]" onSubmit={e=>{e.preventDefault();agregarItem.mutate();}}><Input value={nuevoTrabajo} onChange={e=>setNuevoTrabajo(e.target.value)} placeholder="Descripción del trabajo o repuesto" required/><select aria-label="Tipo de renglón" className="h-10 rounded-md border bg-background px-2 text-sm" value={nuevoTipo} onChange={e=>setNuevoTipo(e.target.value as "mano_obra" | "repuesto")}><option value="mano_obra">Mano de obra</option><option value="repuesto">Repuesto</option></select><Input aria-label="Cantidad" type="number" min="0.01" step="0.01" value={nuevaCantidad} onChange={e=>setNuevaCantidad(e.target.value)} placeholder="Cant."/><Input aria-label="Precio unitario" type="number" min="0" step="0.01" value={nuevoPrecio} onChange={e=>setNuevoPrecio(e.target.value)} placeholder="Precio $"/><Button type="submit" disabled={agregarItem.isPending}><Plus className="size-4"/> Agregar</Button></form></div>
