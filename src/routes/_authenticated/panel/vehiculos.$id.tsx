@@ -20,7 +20,17 @@ export const Route = createFileRoute("/_authenticated/panel/vehiculos/$id")({
   ),
 });
 
-const ESTADOS: Record<string, string> = { pendiente: "Pendiente", en_proceso: "En proceso", terminado: "Terminado", entregado: "Entregado" };
+const ESTADOS: Record<string, string> = {
+  pendiente: "Pendiente",
+  en_proceso: "En reparación",
+  esperando_repuestos: "Esperando repuestos",
+  listo_para_retirar: "Listo para retirar",
+  terminado: "Terminado",
+  entregado: "Entregado",
+  "en reparación": "En reparación",
+  "esperando repuestos": "Esperando repuestos",
+  "listo para retirar": "Listo para retirar",
+};
 
 function FichaVehiculo() {
   const { id } = Route.useParams();
