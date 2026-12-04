@@ -48,17 +48,27 @@ function CajaPage() {
   const [modal, setModal] = useState(false);
   const [filtro, setFiltro] = useState("todos");
   const [q, setQ] = useState("");
+  const [periodo, setPeriodo] = useState("mes");
   const [tipo, setTipo] = useState<"ingreso" | "egreso">("ingreso");
   const [concepto, setConcepto] = useState("");
   const [monto, setMonto] = useState("");
   const [medio, setMedio] = useState("efectivo");
   const [fecha, setFecha] = useState(new Date().toLocaleDateString("en-CA"));
   const hoy = new Date().toLocaleDateString("en-CA");
-  const ingresos = data.filter((m) => m.tipo === "ingreso").reduce((s,m) => s + Number(m.monto), 0);
-  const egresos = data.filter((m) => m.tipo === "egreso").reduce((s,m) => s + Number(m.monto), 0);
+  const mesActual = hoy.slice(0, 7);
+  const anioActual = hoy.slice(0, 4);
+  const movimientosPeriodo = data.filter((m) => {
+    const fechaMovimiento = m.fecha.slice(0, 10);
+    if (periodo === "hoy") return fechaMovimiento === hoy;
+    if (periodo === "mes") return fechaMovimiento.slice(0, 7) === mesActual;
+    if (periodo === "anio") return fechaMovimiento.slice(0, 4) === anioActual;
+    return true;
+  });
+  const ingresos = movimientosPeriodo.filter((m) => m.tipo === "ingreso").reduce((s,m) => s + Number(m.monto), 0);
+  const egresos = movimientosPeriodo.filter((m) => m.tipo === "egreso").reduce((s,m) => s + Number(m.monto), 0);
   const ingresosHoy = data.filter((m) => m.tipo === "ingreso" && m.fecha.slice(0,10) === hoy).reduce((s,m) => s + Number(m.monto), 0);
   const egresosHoy = data.filter((m) => m.tipo === "egreso" && m.fecha.slice(0,10) === hoy).reduce((s,m) => s + Number(m.monto), 0);
-  const lista = useMemo(() => data.filter((m) => (filtro === "todos" || m.tipo === filtro) && (!q.trim() || m.concepto.toLowerCase().includes(q.trim().toLowerCase()))), [data,filtro,q]);
+  const lista = useMemo(() => movimientosPeriodo.filter((m) => (filtro === "todos" || m.tipo === filtro) && (!q.trim() || m.concepto.toLowerCase().includes(q.trim().toLowerCase()))), [movimientosPeriodo,filtro,q]);
   const guardar = useMutation({
     mutationFn: async () => {
       const valor = Number(monto);
@@ -80,12 +90,12 @@ function CajaPage() {
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-muted-foreground">Control financiero</p><h1 className="font-display text-2xl font-bold sm:text-3xl">Caja</h1></div><Button size="lg" className="h-12" onClick={() => setModal(true)}><Plus className="size-5" /> Nuevo movimiento</Button></div>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Ingresos acumulados</p><p className="mt-1 text-lg font-bold text-emerald-600">{pesos(ingresos)}</p></div>
-      <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Egresos acumulados</p><p className="mt-1 text-lg font-bold text-destructive">{pesos(egresos)}</p></div>
-      <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Saldo acumulado</p><p className="mt-1 text-lg font-bold">{pesos(ingresos-egresos)}</p></div>
+      <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Ingresos del período</p><p className="mt-1 text-lg font-bold text-emerald-600">{pesos(ingresos)}</p></div>
+      <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Egresos del período</p><p className="mt-1 text-lg font-bold text-destructive">{pesos(egresos)}</p></div>
+      <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Saldo del período</p><p className="mt-1 text-lg font-bold">{pesos(ingresos-egresos)}</p></div>
       <div className="col-span-2 rounded-xl border bg-card p-4 lg:col-span-1"><p className="text-xs text-muted-foreground">Balance de hoy</p><p className="mt-1 text-lg font-bold">{pesos(ingresosHoy-egresosHoy)}</p><p className="text-xs text-muted-foreground">+{pesos(ingresosHoy)} / -{pesos(egresosHoy)}</p></div>
     </div>
-    <div className="flex flex-col gap-2 sm:flex-row"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} className="h-12 pl-10" placeholder="Buscar concepto…" /></div><select value={filtro} onChange={(e) => setFiltro(e.target.value)} className="h-12 rounded-md border bg-background px-3 text-sm"><option value="todos">Todos</option><option value="ingreso">Ingresos</option><option value="egreso">Egresos</option></select><Button type="button" variant="outline" className="h-12" onClick={() => exportarMovimientos(lista)} disabled={!lista.length}><Download className="size-4"/> Exportar CSV</Button></div>
+    <div className="flex flex-col gap-2 sm:flex-row"><select aria-label="Período de caja" value={periodo} onChange={(e) => setPeriodo(e.target.value)} className="h-12 rounded-md border bg-background px-3 text-sm"><option value="hoy">Hoy</option><option value="mes">Este mes</option><option value="anio">Este año</option><option value="todos">Todo el historial</option></select><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} className="h-12 pl-10" placeholder="Buscar concepto…" /></div><select value={filtro} onChange={(e) => setFiltro(e.target.value)} className="h-12 rounded-md border bg-background px-3 text-sm"><option value="todos">Todos</option><option value="ingreso">Ingresos</option><option value="egreso">Egresos</option></select><Button type="button" variant="outline" className="h-12" onClick={() => exportarMovimientos(lista)} disabled={!lista.length}><Download className="size-4"/> Exportar CSV</Button></div>
     <div className="overflow-hidden rounded-xl border bg-card">
       <div className="border-b p-4"><h2 className="font-semibold">Movimientos</h2><p className="text-xs text-muted-foreground">{lista.length} registros</p></div>
       {lista.length === 0 ? <div className="p-10 text-center text-sm text-muted-foreground">Todavía no hay movimientos para mostrar.</div> : <div className="divide-y">{lista.map((m) => <div key={m.id} className="flex items-center justify-between gap-3 p-4"><div className="flex min-w-0 items-center gap-3"><div className={m.tipo === "ingreso" ? "grid size-10 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600" : "grid size-10 shrink-0 place-items-center rounded-full bg-destructive/10 text-destructive"}>{m.tipo === "ingreso" ? <ArrowDownLeft className="size-5" /> : <ArrowUpRight className="size-5" />}</div><div className="min-w-0"><p className="truncate font-medium">{m.concepto}</p><p className="text-xs capitalize text-muted-foreground">{new Date(m.fecha).toLocaleDateString("es-AR")} · {(m.medio_pago ?? "Sin medio").replace("_"," ")}</p></div></div><p className={m.tipo === "ingreso" ? "shrink-0 font-semibold text-emerald-600" : "shrink-0 font-semibold text-destructive"}>{m.tipo === "ingreso" ? "+" : "−"}{pesos(Number(m.monto))}</p></div>)}</div>}
