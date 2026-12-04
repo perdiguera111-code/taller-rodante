@@ -21,6 +21,14 @@ export const Route = createFileRoute("/_authenticated/panel/ordenes")({
   errorComponent: ({ error }) => <p className="text-destructive">{error instanceof Error ? error.message : "No se pudieron cargar las órdenes."}</p>,
 });
 
+const normalizarEstado = (estado: string) => ({
+  "en reparación": "en_proceso",
+  "en proceso": "en_proceso",
+  "esperando repuestos": "esperando_repuestos",
+  "listo para retirar": "listo_para_retirar",
+  terminado: "listo_para_retirar",
+}[estado] ?? estado);
+
 const ordenesQuery = {
   queryKey: ["ordenes-trabajo"],
   queryFn: async () => {
@@ -30,7 +38,7 @@ const ordenesQuery = {
       .order("created_at", { ascending: false });
     if (error) throw error;
     const ids = data.map((o) => o.id);
-    if (!ids.length) return data.map((o) => ({ ...o, abonado: 0 }));
+    if (!ids.length) return data.map((o) => ({ ...o, estado: normalizarEstado(o.estado), abonado: 0 }));
     const { data: pagos, error: pagoError } = await supabase
       .from("movimientos_caja")
       .select("orden_id,monto,tipo")
@@ -39,7 +47,7 @@ const ordenesQuery = {
     if (pagoError) throw pagoError;
     const abonado = new Map<string, number>();
     for (const p of pagos ?? []) if (p.orden_id) abonado.set(p.orden_id, (abonado.get(p.orden_id) ?? 0) + Number(p.monto));
-    return data.map((o) => ({ ...o, abonado: abonado.get(o.id) ?? 0 }));
+    return data.map((o) => ({ ...o, estado: normalizarEstado(o.estado), abonado: abonado.get(o.id) ?? 0 }));
   },
 };
 
