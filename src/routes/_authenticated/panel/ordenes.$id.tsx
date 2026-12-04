@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, Printer, Plus, Car, User, Wallet, Wrench, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +35,13 @@ const ordenQuery = (id: string) => ({
   },
 });
 const ars = (n: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 }).format(n || 0);
-const estados = ["pendiente", "en reparación", "esperando repuestos", "listo para retirar", "entregado"];
+const estados = [
+  { value: "pendiente", label: "Pendiente" },
+  { value: "en_proceso", label: "En reparación" },
+  { value: "esperando_repuestos", label: "Esperando repuestos" },
+  { value: "listo_para_retirar", label: "Listo para retirar" },
+  { value: "entregado", label: "Entregado" },
+];
 
 function DetalleOrden() {
   const { id } = Route.useParams();
@@ -52,7 +58,6 @@ function DetalleOrden() {
   const [editar, setEditar] = useState(false);
   const abonado = orden.pagos.reduce((s, p) => s + Number(p.monto), 0);
   const saldo = Math.max(0, Number(orden.total) - abonado);
-  const subtotal = useMemo(() => orden.items.reduce((s, i) => s + Number(i.cantidad) * Number(i.precio_unitario), 0), [orden.items]);
 
   const refrescar = () => {
     qc.invalidateQueries({ queryKey: ["orden-detalle", id] });
@@ -76,10 +81,17 @@ function DetalleOrden() {
       const cantidad = Number(nuevaCantidad);
       if (!Number.isFinite(precio) || precio < 0) throw new Error("Ingresá un precio válido.");
       if (!Number.isFinite(cantidad) || cantidad <= 0) throw new Error("Ingresá una cantidad mayor a cero.");
+      const totalAnterior = Number(orden.total);
+      const nuevoTotal = totalAnterior + cantidad * precio;
+      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total: nuevoTotal }).eq("id", id);
+      if (totalError) throw totalError;
       const { error: itemError } = await supabase.from("orden_items").insert({ orden_id: id, tipo: nuevoTipo, descripcion: nuevoTrabajo.trim(), cantidad, precio_unitario: precio });
-      if (itemError) throw itemError;
-      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total: subtotal + cantidad * precio }).eq("id", id);
-      if (totalError) throw new Error("El trabajo se agregó, pero no se pudo actualizar el total: " + totalError.message);
+      if (itemError) {
+        const { error: rollbackError } = await supabase.from("ordenes_trabajo").update({ total: totalAnterior }).eq("id", id);
+        throw new Error(rollbackError
+          ? "No se pudo agregar el renglón ni restaurar el total. Revisá la orden antes de continuar."
+          : "No se pudo agregar el renglón; el total anterior fue restaurado.");
+      }
     },
     onSuccess: () => { toast.success("Renglón agregado"); setNuevoTrabajo(""); setNuevoPrecio(""); setNuevaCantidad("1"); refrescar(); },
     onError: e => toast.error(e instanceof Error ? e.message : "No se pudo agregar"),
@@ -90,10 +102,16 @@ function DetalleOrden() {
       if (!item) throw new Error("No encontramos ese renglón.");
       const nuevoTotal = Math.max(0, Number(orden.total) - Number(item.cantidad) * Number(item.precio_unitario));
       if (nuevoTotal < abonado) throw new Error("No se puede quitar este renglón porque el total quedaría por debajo de lo que el cliente ya abonó.");
-      const { error: borrarError } = await supabase.from("orden_items").delete().eq("id", itemId);
-      if (borrarError) throw borrarError;
+      const totalAnterior = Number(orden.total);
       const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total: nuevoTotal }).eq("id", id);
-      if (totalError) throw new Error("El renglón se eliminó, pero no se pudo actualizar el total: " + totalError.message);
+      if (totalError) throw totalError;
+      const { error: borrarError } = await supabase.from("orden_items").delete().eq("id", itemId);
+      if (borrarError) {
+        const { error: rollbackError } = await supabase.from("ordenes_trabajo").update({ total: totalAnterior }).eq("id", id);
+        throw new Error(rollbackError
+          ? "No se pudo eliminar el renglón ni restaurar el total. Revisá la orden antes de continuar."
+          : "No se pudo eliminar el renglón; el total anterior fue restaurado.");
+      }
     },
     onSuccess: () => { toast.success("Renglón eliminado"); refrescar(); },
     onError: e => toast.error(e instanceof Error ? e.message : "No se pudo eliminar el renglón"),
