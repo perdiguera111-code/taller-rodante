@@ -108,6 +108,21 @@ Workshop users can submit feature ideas and improvement requests; central platfo
 ### 20. Future expansion
 Keep room for advanced diagnostic integrations, administration, customer experience and commercial growth without rebuilding the core.
 
+### 21. Integrated AI assistant
+Provide an optional AI assistant integrated into the authenticated workshop platform, with capabilities enabled according to each user's role and permissions. AI must assist the mechanic and workshop team, not replace professional judgment or silently perform consequential actions.
+- Diagnostics assistant: analyze mechanic-entered symptoms, DTC codes, scan-tool live data, measurements and test results; suggest plausible causes, next diagnostic checks and relevant safety precautions. Clearly distinguish confirmed facts from hypotheses; never invent measurements, vehicle specifications or test results.
+- Quote assistant: turn a technician's description into editable draft labor/parts/material lines and descriptions. Never set or send final prices, apply discounts/taxes, approve quotes or contact customers without explicit user confirmation.
+- Work-order assistant: summarize reported symptoms, completed work, pending tasks, parts and technician notes; keep internal notes private and never publish them to the QR.
+- Warranty assistant: organize the repair certificate, original photos, warranty conditions and customer-submitted claim evidence; help staff identify relevant comparisons and missing information. It must never automatically accept/reject a claim or treat photos as conclusive proof.
+- Customer assistant: answer only from approved public workshop information and the public status/history fields authorized for that vehicle. Verify access to the specific QR token and never disclose private notes, customer contact data, prices, payment status or other tenant records.
+- Management assistant: prepare summaries and answer questions about workshop activity only for users with permission to see the underlying financial, staff or operational data.
+- AI actions that create/edit records must produce a preview and require an authorized user's confirmation before saving. No autonomous payments, subscription changes, quote approvals, warranty decisions, deletions or external messages.
+- Keep AI provider credentials on the server; never expose API keys in browser code. Make provider/model configurable and account for usage limits, cost controls, rate limits, timeouts and graceful fallback when AI is unavailable.
+- Enforce tenant isolation before data reaches an AI provider. Send only the minimum necessary information, redact unnecessary personal data, document provider retention/training settings, and disclose AI processing to workshop owners/users. Do not use one tenant's data to answer another tenant's questions.
+- Display that AI suggestions may be wrong and require mechanic verification, especially for safety-critical vehicle systems. Preserve source context for diagnostic suggestions where available and do not present guesses as confirmed diagnoses.
+- AI features are optional and must not block normal workshop operation if disabled or unavailable. Start with staff-only assisted workflows; expand to customer-facing AI only after privacy, access-control and abuse testing.
+
+
 ## Delivery phases and acceptance gates
 
 ### Phase 0 — Baseline and safety
