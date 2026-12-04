@@ -119,12 +119,19 @@ function NuevaOrden({ abierto, onClose, vehiculos }: { abierto: boolean; onClose
   const [medioPago, setMedioPago] = useState("efectivo");
   const vehiculo = vehiculos.find((v) => v.id === vehiculoId);
   const total = items.reduce((s, i) => s + Math.max(0, Number(i.cantidad) || 0) * Math.max(0, Number(i.precio) || 0), 0);
-  const pago = Math.min(total, Math.max(0, Number(pagoInicial) || 0));
+  const pago = Number(pagoInicial || 0);
   const guardar = useMutation({
     mutationFn: async () => {
       if (!vehiculoId) throw new Error("Seleccioná el vehículo para la orden.");
-      const validos = items.filter((i) => i.descripcion.trim() && Number(i.cantidad) > 0);
+      const validos = items.filter((i) => i.descripcion.trim());
       if (!validos.length) throw new Error("Agregá al menos un trabajo o repuesto con descripción.");
+      for (const item of validos) {
+        const cantidad = Number(item.cantidad);
+        const precio = Number(item.precio);
+        if (!Number.isFinite(cantidad) || cantidad <= 0) throw new Error("Cada renglón debe tener una cantidad mayor a cero.");
+        if (!Number.isFinite(precio) || precio < 0) throw new Error("Cada renglón debe tener un precio válido, sin valores negativos.");
+      }
+      if (!Number.isFinite(pago) || pago < 0 || pago > total) throw new Error("El pago inicial no puede ser negativo ni superar el total de la orden.");
       const { data: orden, error } = await supabase.from("ordenes_trabajo").insert({
         cliente_id: vehiculo?.cliente?.id ?? null, vehiculo_id: vehiculoId, estado,
         descripcion: descripcion.trim() || null, km_ingreso: km ? Number(km) : vehiculo?.km ?? null,
@@ -133,10 +140,21 @@ function NuevaOrden({ abierto, onClose, vehiculos }: { abierto: boolean; onClose
       if (error) throw error;
       const filas = validos.map((i) => ({ orden_id: orden.id, tipo: i.tipo === "trabajo" ? "mano_obra" : "repuesto", descripcion: i.descripcion.trim(), cantidad: Number(i.cantidad), precio_unitario: Number(i.precio) || 0 }));
       const { error: itemError } = await supabase.from("orden_items").insert(filas);
-      if (itemError) throw new Error(`La orden #${orden.numero} se creó, pero no se pudieron guardar sus renglones: ${itemError.message}`);
+      if (itemError) {
+        const { error: rollbackError } = await supabase.from("ordenes_trabajo").delete().eq("id", orden.id);
+        throw new Error(rollbackError
+          ? `Falló la carga de los renglones y tampoco se pudo cancelar la orden #${orden.numero}. Revisala antes de continuar.`
+          : `No se pudieron guardar los renglones. La orden #${orden.numero} se canceló para evitar dejarla incompleta.`);
+      }
       if (pago > 0) {
         const { error: pagoError } = await supabase.from("movimientos_caja").insert({ tipo: "ingreso", concepto: `Pago inicial orden #${orden.numero}`, monto: pago, medio_pago: medioPago, orden_id: orden.id });
-        if (pagoError) throw new Error(`La orden #${orden.numero} se creó, pero falló el registro del pago: ${pagoError.message}`);
+        if (pagoError) {
+          await supabase.from("orden_items").delete().eq("orden_id", orden.id);
+          const { error: rollbackError } = await supabase.from("ordenes_trabajo").delete().eq("id", orden.id);
+          throw new Error(rollbackError
+            ? `Falló el registro del pago y no se pudo cancelar la orden #${orden.numero}. Revisala antes de volver a cargarla.`
+            : `Falló el registro del pago inicial. La orden #${orden.numero} se canceló para evitar datos incompletos.`);
+        }
       }
       return orden;
     },
