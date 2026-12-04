@@ -157,7 +157,7 @@ function DetalleOrden() {
     <section className="rounded-xl border bg-card p-5 no-print">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Seguimiento de la orden</h2><Button variant="outline" size="sm" onClick={()=>setEditar(v=>!v)}>{editar?"Cancelar":"Editar estado y notas"}</Button></div>
       {editar && <form className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault();guardarCambios.mutate();}}>
-        <div className="space-y-1"><Label>Estado</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={estado} onChange={e=>setEstado(e.target.value)}>{estados.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
+        <div className="space-y-1"><Label>Estado</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={estado} onChange={e=>setEstado(e.target.value)}>{estados.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}</select></div>
         <div className="space-y-1"><Label>Diagnóstico / observaciones</Label><Textarea rows={4} value={descripcion} onChange={e=>setDescripcion(e.target.value)}/></div>
         <Button type="submit" disabled={guardarCambios.isPending}>{guardarCambios.isPending?"Guardando…":"Guardar cambios"}</Button>
       </form>}
