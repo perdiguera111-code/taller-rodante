@@ -147,7 +147,7 @@ function DetalleOrden() {
     <section className="rounded-xl border bg-card p-5 print:border-0">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
         <div><p className="font-mono text-sm text-muted-foreground">ORDEN DE TRABAJO</p><h1 className="text-2xl font-bold">N.º {String(orden.numero).padStart(5,"0")}</h1><p className="text-sm text-muted-foreground">Ingreso: {new Date(orden.fecha_ingreso).toLocaleDateString("es-AR")}</p></div>
-        <span className="rounded-full bg-accent px-3 py-1 text-sm font-semibold capitalize">{orden.estado}</span>
+        <span className="rounded-full bg-accent px-3 py-1 text-sm font-semibold">{estados.find((e) => e.value === orden.estado)?.label ?? orden.estado}</span>
       </div>
       <div className="grid gap-4 py-4 sm:grid-cols-2">
         <div className="flex gap-3"><User className="mt-1 size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Cliente</p><p className="font-semibold">{orden.cliente?.nombre ?? "Sin cliente"}</p><p className="text-sm text-muted-foreground">{orden.cliente?.telefono ?? ""}</p></div></div>
