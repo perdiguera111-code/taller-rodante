@@ -31,10 +31,17 @@ const ordenQuery = (id: string) => ({
     const { data: pagos, error: pagoError } = await supabase.from("movimientos_caja")
       .select("id,concepto,monto,fecha,medio_pago").eq("orden_id", id).eq("tipo", "ingreso").order("fecha", { ascending: true });
     if (pagoError) throw pagoError;
-    return { ...data, pagos: pagos ?? [] };
+    return { ...data, estado: normalizarEstado(data.estado), pagos: pagos ?? [] };
   },
 });
 const ars = (n: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 }).format(n || 0);
+const normalizarEstado = (estado: string) => ({
+  "en reparación": "en_proceso",
+  "en proceso": "en_proceso",
+  "esperando repuestos": "esperando_repuestos",
+  "listo para retirar": "listo_para_retirar",
+  terminado: "listo_para_retirar",
+}[estado] ?? estado);
 const estados = [
   { value: "pendiente", label: "Pendiente" },
   { value: "en_proceso", label: "En reparación" },
