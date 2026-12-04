@@ -18,7 +18,9 @@ const resumenQuery = {queryKey:["panel-resumen"],queryFn:async()=>{
  if(movimientos.error)throw movimientos.error;
  const ingresos=movimientos.data.filter(x=>x.tipo==="ingreso").reduce((a,x)=>a+Number(x.monto),0);
  const egresos=movimientos.data.filter(x=>x.tipo==="egreso").reduce((a,x)=>a+Number(x.monto),0);
- const deuda= o.data.reduce((s,orden)=>s+Math.max(0,Number(orden.total)-(movimientos.data.filter(m=>m.orden_id===orden.id&&m.tipo==="ingreso").reduce((a,m)=>a+Number(m.monto),0))),0);
+ const cobradoPorOrden=new Map<string,number>();
+ for(const movimiento of movimientos.data)if(movimiento.tipo==="ingreso"&&movimiento.orden_id)cobradoPorOrden.set(movimiento.orden_id,(cobradoPorOrden.get(movimiento.orden_id)??0)+Number(movimiento.monto));
+ const deuda=o.data.reduce((s,orden)=>s+Math.max(0,Number(orden.total)-(cobradoPorOrden.get(orden.id)??0)),0);
  return {ordenes:o.data,vehiculos:v.data.length,stock:s.data,turnos:t.data,clientes:c.data.length,ingresos,egresos,deuda};
 }};
 export const Route = createFileRoute("/_authenticated/panel/")({
