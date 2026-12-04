@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Car, MessageCircle, Plus, Search, Trash2, User } from "lucide-react";
+import { Car, MessageCircle, Plus, Search, Trash2, User, Download } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { clientesSinAutoQuery, vehiculosQuery } from "@/lib/clientes";
@@ -48,6 +48,21 @@ function ClientesPage() {
   const clientesFiltrados = sinAuto.filter(
     (c) => !filtro || c.nombre.toLowerCase().includes(filtro) || (filtroDig.length >= 3 && (c.telefono ?? "").replace(/\D/g, "").includes(filtroDig)),
   );
+  const exportarClientes = () => {
+    const escapar = (valor: string | number | null | undefined) => `"${String(valor ?? "").replace(/"/g, '""')}"`;
+    const filas = [
+      ["Cliente", "Teléfono", "Patente", "Marca", "Modelo", "Año", "Kilometraje", "DNI/CUIT"],
+      ...vehiculos.map((v) => [v.cliente?.nombre ?? "", v.cliente?.telefono ?? "", v.patente, v.marca ?? "", v.modelo ?? "", v.anio ?? "", v.km ?? "", v.cliente?.dni_cuit ?? ""]),
+      ...sinAuto.map((cliente) => [cliente.nombre, cliente.telefono ?? "", "", "", "", "", "", cliente.dni_cuit ?? ""]),
+    ];
+    const csv = "\\uFEFF" + filas.map((fila) => fila.map(escapar).join(";")).join("\\r\\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = `clientes-taller-${new Date().toLocaleDateString("en-CA")}.csv`;
+    enlace.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="space-y-5">
@@ -67,6 +82,7 @@ function ClientesPage() {
           className="h-14 rounded-xl pl-12 text-base shadow-sm"
         />
       </div>
+      <div className="flex justify-end"><Button type="button" variant="outline" onClick={exportarClientes} disabled={!vehiculos.length && !sinAuto.length}><Download className="size-4"/> Exportar clientes</Button></div>
 
       {lista.length === 0 && clientesFiltrados.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
@@ -142,7 +158,13 @@ function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => v
         }));
       if (filas.length) {
         const { error: e2 } = await supabase.from("vehiculos").insert(filas);
-        if (e2) throw new Error(e2.code === "23505" ? "Esa patente ya está cargada en tu taller (el cliente se guardó igual)." : e2.message);
+        if (e2) {
+          const { error: rollbackError } = await supabase.from("clientes").delete().eq("id", c.id);
+          if (rollbackError) {
+            throw new Error(`No se pudieron guardar los vehículos (${e2.message}) y tampoco se pudo revertir el cliente. El cliente quedó guardado sin vehículos; revisalo antes de volver a cargarlo.`);
+          }
+          throw new Error(e2.code === "23505" ? "La patente ya existe. Se canceló el alta completa para evitar un cliente duplicado." : `No se pudieron guardar los vehículos. Se canceló el alta del cliente: ${e2.message}`);
+        }
       }
     },
     onSettled: () => {
