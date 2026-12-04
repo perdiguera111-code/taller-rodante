@@ -21,13 +21,16 @@ export const Route = createFileRoute("/_authenticated/panel/ordenes")({
   errorComponent: ({ error }) => <p className="text-destructive">{error instanceof Error ? error.message : "No se pudieron cargar las órdenes."}</p>,
 });
 
-const normalizarEstado = (estado: string) => ({
-  "en reparación": "en_proceso",
-  "en proceso": "en_proceso",
-  "esperando repuestos": "esperando_repuestos",
-  "listo para retirar": "listo_para_retirar",
-  terminado: "listo_para_retirar",
-}[estado] ?? estado);
+const normalizarEstado = (estado: string) => {
+  const equivalencias: Record<string, string> = {
+    "en reparación": "en_proceso",
+    "en proceso": "en_proceso",
+    "esperando repuestos": "esperando_repuestos",
+    "listo para retirar": "listo_para_retirar",
+    terminado: "listo_para_retirar",
+  };
+  return equivalencias[estado] ?? estado;
+};
 
 const ordenesQuery = {
   queryKey: ["ordenes-trabajo"],
